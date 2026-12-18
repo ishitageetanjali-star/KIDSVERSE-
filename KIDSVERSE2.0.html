@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KIDVERSE 3.0 — Explore Beyond</title>
+
+<script src="https://unpkg.com/globe.gl"></script>
+<script src="https://unpkg.com/topojson-client@3"></script>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800&family=Inter:wght@400;500;600;700;800&display=swap');
+
+:root{
+--bg:#070914;
+--panel:#10162a;
+--panel2:#151d35;
+--purple:#9b72ff;
+--cyan:#36dfff;
+--pink:#ff5bca;
+--text:#f4f4ff;
+--muted:#929bb9;
+--border:rgba(151,132,255,.2);
+}
+*{box-sizing:border-box}
+body{
+margin:0;background:var(--bg);color:var(--text);
+font-family:Inter,Arial,sans-serif;
+min-height:100vh;
+}
+button,input{font:inherit}
+button{cursor:pointer}
+header{
+height:76px;display:flex;align-items:center;
+justify-content:space-between;padding:0 5%;
+border-bottom:1px solid var(--border);
+background:rgba(7,9,20,.95);
+position:sticky;top:0;z-index:20;
+backdrop-filter:blur(15px);
+}
+.logo{
+font-family:Orbitron,sans-serif;font-weight:800;
+font-size:23px;letter-spacing:2px;
+background:linear-gradient(90deg,#b18aff,#36dfff);
+-webkit-background-clip:text;color:transparent;
+}
+.header-right{display:flex;gap:12px;align-items:center}
+.pill{
+padding:9px 14px;border:1px solid var(--border);
+border-radius:25px;background:#11172b;color:#fff;
+font-size:12px;
+}
+nav{
+display:flex;gap:8px;padding:12px 5%;
+overflow-x:auto;border-bottom:1px solid var(--border);
+background:#0a0d1c;
+position:sticky;top:76px;z-index:19;
+}
+nav button{
+white-space:nowrap;background:transparent;color:var(--muted);
+border:0;padding:11px 16px;border-radius:10px;
+font-weight:600;
+}
+nav button.active,nav button:hover{
+background:linear-gradient(120deg,#5f3db4,#176e99);
+color:white;
+}
+main{max-width:1450px;margin:auto;padding:26px 4% 70px}
+.page{display:none}
+.page.active{display:block}
+.hero{
+padding:25px 0 28px;
+}
+.eyebrow{
+color:var(--cyan);font-size:11px;letter-spacing:3px;
+font-family:Orbitron,sans-serif;
+}
+h1{
+font-family:Orbitron,sans-serif;
+font-size:clamp(27px,5vw,48px);
+margin:13px 0;
+}
+.gradient{
+background:linear-gradient(90deg,#a88aff,#41dcff,#ff71d4);
+-webkit-background-clip:text;color:transparent;
+}
+.sub{color:var(--muted);line-height:1.7}
+.panel{
+background:linear-gradient(145deg,#111a31,#0c1121);
+border:1px solid var(--border);
+border-radius:18px;padding:20px;
+}
+.grid{
+display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+gap:16px;
+}
+.card{
+background:linear-gradient(145deg,#171f3b,#0d1325);
+border:1px solid var(--border);border-radius:17px;
+padding:20px;transition:.25s;cursor:pointer;
+}
+.card:hover{
+transform:translateY(-5px);
+border-color:var(--cyan);
+box-shadow:0 10px 35px #1a70a522;
+}
+.card .emoji{font-size:34px}
+.card h3{margin:13px 0 6px}
+.card p{color:var(--muted);font-size:13px;line-height:1.6}
+.primary{
+background:linear-gradient(100deg,#8859ee,#267cc5);
+border:0;color:white;padding:12px 20px;
+border-radius:10px;font-weight:700;
+}
+.secondary{
+background:#171f39;border:1px solid var(--border);
+color:white;padding:11px 17px;border-radius:10px;
+}
+input{
+background:#080e1d;border:1px solid var(--border);
+padding:13px;color:white;border-radius:10px;width:100%;
+outline:none;
+}
+input:focus{border-color:var(--cyan)}
+.section-title{
+font-family:Orbitron,sans-serif;font-size:20px;
+margin:30px 0 16px;
+}
+.small{font-size:12px;color:var(--muted)}
+#globeBox{
+height:570px;width:100%;position:relative;
+overflow:hidden;border-radius:18px;
+background:radial-gradient(ellipse,#101b36,#050817 70%);
+border:1px solid var(--border);
+}
+#globeViz{width:100%;height:100%}
+.globe-hint{
+position:absolute;bottom:14px;left:15px;
+background:#070b1ddd;padding:10px 14px;
+border-radius:10px;color:#b8c4e5;font-size:12px;
+pointer-events:none;
+}
+.country-result{margin-top:18px;display:none}
+.country-top{
+display:flex;gap:18px;align-items:center;flex-wrap:wrap;
+}
+.country-flag{font-size:55px}
+.stats{
+display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));
+gap:10px;margin-top:20px;
+}
+.stat{background:#0a1021;padding:15px;border-radius:12px}
+.stat strong{display:block;font-size:17px;margin-top:6px}
+.stat span{font-size:11px;color:var(--muted)}
+.country-info{line-height:1.8;color:#cbd2e8}
+.searchrow{display:flex;gap:10px;margin:14px 0}
+.searchrow button{flex-shrink:0}
+.game-area{margin-top:18px;min-height:180px}
+.question{font-size:20px;font-weight:700;margin:18px 0}
+.answers{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.answer{
+padding:14px;background:#17213d;color:white;
+border:1px solid var(--border);border-radius:10px;
+text-align:left;
+}
+.answer:hover{border-color:var(--cyan)}
+.answer.correct{background:#125b43}
+.answer.wrong{background:#722b42}
+.score{color:var(--cyan);font-weight:800}
+.memory-grid{
+display:grid;grid-template-columns:repeat(4,1fr);
+gap:10px;max-width:500px;
+}
+.memory-card{
+height:85px;background:#192443;border:1px solid var(--border);
+border-radius:12px;font-size:30px;color:white;
+}
+.memory-card.flipped{background:#263c70}
+.memory-card.matched{background:#135342}
+.chatbox{
+height:350px;overflow-y:auto;background:#090f20;
+border:1px solid var(--border);border-radius:13px;
+padding:15px;margin-bottom:12px;
+}
+.msg{padding:12px 15px;border-radius:13px;
+margin:8px 0;max-width:85%;line-height:1.5;font-size:14px}
+.bot{background:#1b2948}
+.user{background:#503a91;margin-left:auto}
+.music-search{display:flex;gap:10px}
+.music-list{margin-top:18px;display:grid;gap:10px}
+.music-item{
+display:flex;align-items:center;justify-content:space-between;
+padding:15px;background:#121b32;border:1px solid var(--border);
+border-radius:12px;gap:10px;
+}
+.music-item button{flex-shrink:0}
+iframe{width:100%;border:0;border-radius:12px}
+footer{
+text-align:center;color:#67718e;padding:30px;
+border-top:1px solid var(--border);font-size:12px;
+}
+@media(max-width:650px){
+header{padding:0 15px}
+nav{top:76px;padding:10px}
+main{padding:18px 14px}
+#globeBox{height:410px}
+.answers{grid-template-columns:1fr}
+.memory-card{height:65px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<div class="logo">✦ KIDVERSE</div>
+<div class="header-right">
+<div class="pill">🌎 WORLD EXPLORER</div>
+<div class="pill">⭐ <span id="coins">0</span></div>
+</div>
+</header>
+
+<nav id="nav">
+<button class="active" data-page="home">⌂ Home</button>
+<button data-page="world">🌍 World</button>
+<button data-page="games">🎮 Games</button>
+<button data-page="ai">🤖 Kid AI</button>
+<button data-page="music">🎵 Music</button>
+<button data-page="profile">👤 Profile</button>
+</nav>
+
+<main>
+
+<!-- HOME -->
+<section id="home" class="page active">
+<div class="hero">
+<div class="eyebrow">WELCOME TO YOUR UNIVERSE</div>
+<h1>EXPLORE BEYOND <span class="gradient">LIMITS.</span></h1>
+<p class="sub">Discover our planet. Challenge your brain. Solve mysteries. Learn something new every day.</p>
+<button class="primary" onclick="showPage('world')">EXPLORE THE EARTH →</button>
+</div>
+
+<div class="panel">
+<div class="eyebrow">YOUR NEXT ADVENTURE</div>
+<h2>One planet. Thousands of discoveries.</h2>
+<p class="sub">Travel across the globe without leaving your screen.</p>
+<div class="grid">
+<div class="card" onclick="showPage('world')"><div class="emoji">🌍</div><h3>Explore Earth</h3><p>Click countries and discover their secrets.</p></div>
+<div class="card" onclick="showPage('games')"><div class="emoji">🎮</div><h3>Game Universe</h3><p>Five exciting games. Endless challenges.</p></div>
+<div class="card" onclick="showPage('ai')"><div class="emoji">🤖</div><h3>Meet Kid AI</h3><p>Ask questions and discover new ideas.</p></div>
+<div class="card" onclick="showPage('music')"><div class="emoji">🎧</div><h3>Music Galaxy</h3><p>Discover music from around the world.</p></div>
+</div>
+</div>
+<h2 class="section-title">YOUR GAME COLLECTION</h2>
+<div class="grid">
+<div class="card" onclick="openGame('mystery')">🕵️ <h3>Mystery Detective</h3><p>Crack the case.</p></div>
+<div class="card" onclick="openGame('memory')">🧠 <h3>Memory Challenge</h3><p>Test your memory.</p></div>
+<div class="card" onclick="openGame('brain')">💡 <h3>Brain Challenge</h3><p>Train your brain.</p></div>
+<div class="card" onclick="openGame('geography')">🌎 <h3>Geography Challenge</h3><p>Travel through questions.</p></div>
+<div class="card" onclick="openGame('millionaire')">🏆 <h3>Millionaire Quiz</h3><p>Climb the prize ladder.</p></div>
+</div>
+</section>
+
+<!-- WORLD -->
+<section id="world" class="page">
+<div class="hero">
+<div class="eyebrow">INTERACTIVE PLANET EARTH</div>
+<h1>THE <span class="gradient">WORLD</span> IS YOURS.</h1>
+<p class="sub">Drag to rotate. Scroll to zoom. Click any country to discover it.</p>
+</div>
+
+<div class="searchrow">
+<input id="countrySearch" placeholder="Search any country...">
+<button class="primary" onclick="searchCountry()">SEARCH</button>
+</div>
+
+<div id="globeBox">
+<div id="globeViz"></div>
+<div class="globe-hint">🖱️ Drag to rotate • Scroll to zoom • Click a country</div>
+</div>
+
+<div class="panel country-result" id="countryResult">
+<div class="country-top">
+<div class="country-flag" id="countryFlag">🌍</div>
+<div>
+<div class="eyebrow">COUNTRY DISCOVERED</div>
+<h2 id="countryName">Country</h2>
+<p class="small" id="countryOfficial"></p>
+</div>
+</div>
+<div class="stats" id="countryStats"></div>
+<h3>📚 About this country</h3>
+<div class="country-info" id="countryAbout"></div>
+<h3>✨ Discover more</h3>
+<div class="country-info" id="countryExtra"></div>
+</div>
+</section>
+
+<!-- GAMES -->
+<section id="games" class="page">
+<div class="hero">
+<div class="eyebrow">THE GAME UNIVERSE</div>
+<h1>LET THE <span class="gradient">GAMES</span> BEGIN.</h1>
+<p class="sub">Five games. Five adventures. How far can you go?</p>
+</div>
+<div class="grid">
+<div class="card" onclick="openGame('mystery')"><div class="emoji">🕵️</div><h3>Mystery Detective</h3><p>Investigate clues and solve curious cases.</p><button class="secondary">Play now →</button></div>
+<div class="card" onclick="openGame('memory')"><div class="emoji">🧠</div><h3>Memory Challenge</h3><p>Match the hidden pairs before time runs out.</p><button class="secondary">Play now →</button></div>
+<div class="card" onclick="openGame('brain')"><div class="emoji">💡</div><h3>Brain Challenge</h3><p>Riddles, patterns and logic questions.</p><button class="secondary">Play now →</button></div>
+<div class="card" onclick="openGame('geography')"><div class="emoji">🌍</div><h3>Geography Challenge</h3><p>Test your knowledge of the world.</p><button class="secondary">Play now →</button></div>
+<div class="card" onclick="openGame('millionaire')"><div class="emoji">🏆</div><h3>Millionaire Quiz</h3><p>Answer your way up the prize ladder.</p><button class="secondary">Play now →</button></div>
+</div>
+<div class="panel game-area" id="gameArea">
+<h2>Choose a game to start!</h2>
+<p class="sub">Your adventures are waiting.</p>
+</div>
+</section>
+
+<!-- AI -->
+<section id="ai" class="page">
+<div class="hero">
+<div class="eyebrow">YOUR DIGITAL COMPANION</div>
+<h1>MEET <span class="gradient">KID AI.</span></h1>
+<p class="sub">Ask questions. Explore ideas. Learn something amazing.</p>
+</div>
+<div class="panel">
+<div class="chatbox" id="chat">
+<div class="msg bot">Hello! I'm Kid AI 🤖 Ask me about geography, science, history, puzzles or anything you're curious about!</div>
+</div>
+<div class="searchrow">
+<input id="chatInput" placeholder="Ask Kid AI anything..." onkeydown="if(event.key==='Enter')sendChat()">
+<button class="primary" onclick="sendChat()">SEND ➤</button>
+</div>
+<p class="small">Built-in demo assistant. Connect an AI API to enable genuine AI conversations.</p>
+</div>
+</section>
+
+<!-- MUSIC -->
+<section id="music" class="page">
+<div class="hero">
+<div class="eyebrow">KIDVERSE MUSIC GALAXY</div>
+<h1>YOUR MUSIC. <span class="gradient">YOUR WORLD.</span></h1>
+<p class="sub">Search songs and artists and open their official listening sources.</p>
+</div>
+<div class="panel">
+<h2>🎧 Find your favourite music</h2>
+<div class="music-search">
+<input id="musicSearch" placeholder="Search KATSEYE, songs, artists..." onkeydown="if(event.key==='Enter')searchMusic()">
+<button class="primary" onclick="searchMusic()">SEARCH</button>
+</div>
+<h3>✨ Featured artists</h3>
+<div class="grid">
+<div class="card" onclick="musicArtist('KATSEYE')"><div class="emoji">💗</div><h3>KATSEYE</h3><p>Explore songs and official music videos.</p></div>
+<div class="card" onclick="musicArtist('Taylor Swift')"><div class="emoji">🎤</div><h3>Taylor Swift</h3><p>Explore artist music.</p></div>
+<div class="card" onclick="musicArtist('BLACKPINK')"><div class="emoji">🖤</div><h3>BLACKPINK</h3><p>Explore artist music.</p></div>
+<div class="card" onclick="musicArtist('BTS')"><div class="emoji">💜</div><h3>BTS</h3><p>Explore artist music.</p></div>
+</div>
+<div id="musicResults" class="music-list"></div>
+<div id="musicPlayer"></div>
+<p class="small">Music playback is provided through external services. Availability and playback controls depend on the selected service.</p>
+</div>
+</section>
+
+<!-- PROFILE -->
+<section id="profile" class="page">
+<div class="hero">
+<div class="eyebrow">YOUR KIDVERSE IDENTITY</div>
+<h1>PLAYER <span class="gradient">PROFILE.</span></h1>
+</div>
+<div class="panel">
+<div class="emoji" style="font-size:55px">🚀</div>
+<h2 id="playerName">Explorer</h2>
+<p class="sub">Official Kidverse explorer profile</p>
+<input id="nameInput" placeholder="Enter your explorer name">
+<button class="primary" style="margin-top:10px" onclick="saveName()">SAVE PROFILE</button>
+<div class="stats">
+<div class="stat"><span>COINS</span><strong id="profileCoins">0</strong></div>
+<div class="stat"><span>GAMES PLAYED</span><strong id="gamesPlayed">0</strong></div>
+<div class="stat"><span>COUNTRIES EXPLORED</span><strong id="exploredCount">0</strong></div>
+</div>
+</div>
+</section>
+
+</main>
+
+<footer>KIDVERSE 3.0 · EXPLORE BEYOND LIMITS · MADE FOR CURIOUS MINDS</footer>
+
+<script>
+/* NAVIGATION */
+const navButtons=document.querySelectorAll('nav button');
+function showPage(page){
+document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+document.getElementById(page).classList.add('active');
+navButtons.forEach(b=>b.classList.toggle('active',b.dataset.page===page));
+if(page==='world')setTimeout(initGlobe,100);
+window.scrollTo({top:0,behavior:'smooth'});
+}
+navButtons.forEach(b=>b.onclick=()=>showPage(b.dataset.page));
+
+/* PROFILE AND REWARDS */
+let coins=Number(localStorage.getItem('kvcoins')||0);
+let gamesPlayed=Number(localStorage.getItem('kvgames')||0);
+let explored=JSON.parse(localStorage.getItem('kvexplored')||'[]');
+let playerName=localStorage.getItem('kvname')||'Explorer';
+
+function updateProfile(){
+document.getElementById('coins').textContent=coins;
+document.getElementById('profileCoins').textContent=coins;
+document.getElementById('gamesPlayed').textContent=gamesPlayed;
+document.getElementById('exploredCount').textContent=explored.length;
+document.getElementById('playerName').textContent=playerName;
+}
+function reward(n){
+coins+=n;localStorage.setItem('kvcoins',coins);
+updateProfile();
+}
+function saveName(){
+let n=document.getElementById('nameInput').value.trim();
+if(n){playerName=n;localStorage.setItem('kvname',n);updateProfile();alert('Profile updated!');}
+}
+updateProfile();
+
+/* GLOBE */
+let globeInstance=null,globeReady=false,countryFeatures=[];
+const countryCache={};
+
+async function initGlobe(){
+if(globeReady||!window.Globe)return;
+const element=document.getElementById('globeViz');
+globeInstance=Globe()(element)
+.globeImageUrl('https://unpkg.com/three-globe/example/img/earth-blue-marble.jpg')
+.bumpImageUrl('https://unpkg.com/three-globe/example/img/earth-topology.png')
+.backgroundImageUrl('https://unpkg.com/three-globe/example/img/night-sky.png')
+.showAtmosphere(true)
+.atmosphereColor('#5c9dff')
+.atmosphereAltitude(.18)
+.width(element.clientWidth)
+.height(element.clientHeight)
+.polygonsData([])
+.polygonCapColor(()=>'rgba(80,150,255,0.10)')
+.polygonSideColor(()=>'rgba(30,120,255,0.08)')
+.polygonStrokeColor(()=>'#9acbff')
+.polygonAltitude(.006)
+.onPolygonClick(feature=>showCountry(feature.properties.name));
+globeInstance.controls().autoRotate=true;
+globeInstance.controls().autoRotateSpeed=.35;
+globeReady=true;
+
+try{
+let response=await fetch('https://unpkg.com/world-atlas@2/countries-110m.json');
+let topology=await response.json();
+countryFeatures=topojson.feature(topology,topology.objects.countries).features;
+globeInstance.polygonsData(countryFeatures);
+}catch(e){console.error('Could not load country boundaries',e);}
+window.addEventListener('resize',()=>{
+if(globeInstance){
+globeInstance.width(element.clientWidth);
+globeInstance.height(element.clientHeight);
+}
+});
+}
+
+function searchCountry(){
+let q=document.getElementById('countrySearch').value.trim().toLowerCase();
+if(!q)return;
+let feature=countryFeatures.find(f=>(f.properties.name||'').toLowerCase()===q);
+if(!feature)feature=countryFeatures.find(f=>(f.properties.name||'').toLowerCase().includes(q));
+if(feature){
+showCountry(feature.properties.name);
+if(globeInstance){
+let coords=getFeatureCenter(feature);
+globeInstance.pointOfView({lat:coords[1],lng:coords[0],altitude:1.6},1200);
+}
+}else{
+alert('Country not found. Try its common English name.');
+}
+}
+function getFeatureCenter(f){
+let coords=[];
+function walk(c){
+if(typeof c[0]==='number'&&typeof c[1]==='number')coords.push(c);
+else c.forEach(walk);
+}
+walk(f.geometry.coordinates);
+if(!coords.length)return[0,0];
+return[
+coords.reduce((a,c)=>a+c[0],0)/coords.length,
+coords.reduce((a,c)=>a+c[1],0)/coords.length
+];
+}
+
+async function showCountry(name){
+let result=document.getElementById('countryResult');
+result.style.display='block';
+document.getElementById('countryName').textContent=name;
+document.getElementById('countryFlag').textContent='🌍';
+document.getElementById('countryOfficial').textContent='Loading country information...';
+document.getElementById('countryStats').innerHTML='';
+document.getElementById('countryAbout').textContent='Fetching information...';
+document.getElementById('countryExtra').textContent='Discovering more facts...';
+result.scrollIntoView({behavior:'smooth',block:'start'});
+
+if(!explored.includes(name)){
+explored.push(name);
+localStorage.setItem('kvexplored',JSON.stringify(explored));
+reward(5);
+}
+
+try{
+let data=countryCache[name];
+if(!data){
+let r=await fetch('https://restcountries.com/v3.1/name/'+encodeURIComponent(name)+'?fullText=true');
+if(!r.ok)r=await fetch('https://restcountries.com/v3.1/name/'+encodeURIComponent(name));
+if(!r.ok)throw new Error('Country data unavailable');
+let arr=await r.json();
+data=arr[0];
+countryCache[name]=data;
+}
+const capital=(data.capital||['Not listed']).join(', ');
+const languages=Object.values(data.languages||{}).join(', ')||'Not listed';
+const currency=Object.values(data.currencies||{}).map(c=>c.name+' ('+c.symbol+')').join(', ')||'Not listed';
+const borders=(data.borders||[]).join(', ')||'No land borders listed';
+const population=Number(data.population||0).toLocaleString();
+const area=Number(data.area||0).toLocaleString()+' km²';
+const region=data.region||'Not listed';
+const subregion=data.subregion||'Not listed';
+const flag=data.flag||'🌍';
+
+document.getElementById('countryFlag').textContent=flag;
+document.getElementById('countryOfficial').textContent=data.name.official;
+document.getElementById('countryStats').innerHTML=`
+<div class="stat"><span>CAPITAL</span><strong>${capital}</strong></div>
+<div class="stat"><span>POPULATION</span><strong>${population}</strong></div>
+<div class="stat"><span>AREA</span><strong>${area}</strong></div>
+<div class="stat"><span>REGION</span><strong>${region}</strong></div>
+<div class="stat"><span>CURRENCY</span><strong>${currency}</strong></div>
+<div class="stat"><span>CONTINENT / SUBREGION</span><strong>${subregion}</strong></div>`;
+document.getElementById('countryAbout').innerHTML=
+`<b>Official name:</b> ${data.name.official}<br>
+<b>Capital:</b> ${capital}<br>
+<b>Region:</b> ${region} — ${subregion}<br>
+<b>Languages:</b> ${languages}<br>
+<b>Currency:</b> ${currency}<br>
+<b>Time zones:</b> ${(data.timezones||[]).join(', ')}<br>
+<b>Driving side:</b> ${data.car?.side||'Not listed'}<br>
+<b>Neighbouring countries:</b> ${borders}<br>
+<b>Independent:</b> ${data.independent?'Yes':'Not listed'}<br>
+<b>UN member:</b> ${data.unMember?'Yes':'No'}`;
+document.getElementById('countryExtra').innerHTML=
+`<b>Interesting geography:</b> This country is part of ${region}, in ${subregion}.<br>
+<b>Flag:</b> The national flag is shown above.<br>
+<b>Population fact:</b> Its reported population is ${population}.<br>
+<b>Area fact:</b> Its reported land area is ${area}.<br>
+<b>Discover more:</b> <a style="color:#56dfff" target="_blank" href="https://en.wikipedia.org/wiki/${encodeURIComponent(data.name.common)}">Read its history and landmarks</a>.`;
+}catch(e){
+document.getElementById('countryAbout').textContent='Could not load live details. Please check your internet connection and try again.';
+document.getElementById('countryExtra').textContent='Try searching another country.';
+}
+}
+
+/* GAMES */
+const gameArea=document.getElementById('gameArea');
+let gameCounted=false;
+function startGameCount(){
+if(!gameCounted){
+gamesPlayed++;gameCounted=true;
+localStorage.setItem('kvgames',gamesPlayed);
+updateProfile();
+}
+}
+function openGame(game){
+showPage('games');
+gameCounted=false;
+if(game==='memory')memoryGame();
+if(game==='mystery')mysteryGame();
+if(game==='brain')brainGame();
+if(game==='geography')quizGame('geography');
+if(game==='millionaire')quizGame('millionaire');
+gameArea.scrollIntoView({behavior:'smooth'});
+}
+
+/* MYSTERY */
+function mysteryGame(){
+startGameCount();
+gameArea.innerHTML=`
+<div class="eyebrow">MYSTERY DETECTIVE</div>
+<h2>🕵️ The Case of the Missing Crown</h2>
+<p class="sub">A golden crown has disappeared from the museum. Three people were nearby.</p>
+<div class="panel">
+<p><b>Clue 1:</b> The museum guard says the lights went out.</p>
+<p><b>Clue 2:</b> The cleaner was holding a flashlight.</p>
+<p><b>Clue 3:</b> A visitor left muddy footprints near the display.</p>
+<p><b>Clue 4:</b> It had been raining outside.</p>
+</div>
+<p class="question">Who is the most likely person to investigate first?</p>
+<div class="answers">
+<button class="answer" onclick="mysteryAnswer(this,false)">The museum guard</button>
+<button class="answer" onclick="mysteryAnswer(this,false)">The cleaner</button>
+<button class="answer" onclick="mysteryAnswer(this,true)">The visitor</button>
+<button class="answer" onclick="mysteryAnswer(this,false)">Nobody</button>
+</div><p id="gameFeedback" class="sub"></p>`;
+}
+function mysteryAnswer(btn,correct){
+document.querySelectorAll('#gameArea .answer').forEach(b=>b.disabled=true);
+btn.classList.add(correct?'correct':'wrong');
+document.getElementById('gameFeedback').textContent=correct?
+'Great detective work! The muddy footprints are an important clue. +20 coins!':
+'Not quite! Look carefully at the muddy footprints and the rainy weather.';
+if(correct)reward(20);
+}
+
+/* MEMORY */
+const memorySymbols=['🚀','🌍','🎮','⭐','🎧','🧠','🪐','💎'];
+let flipped=[],matched=0,moves=0,lockMemory=false;
+function memoryGame(){
+startGameCount();
+flipped=[];matched=0;moves=0;lockMemory=false;
+let cards=[...memorySymbols,...memorySymbols].sort(()=>Math.random()-.5);
+gameArea.innerHTML=`
+<div class="eyebrow">MEMORY CHALLENGE</div>
+<h2>🧠 Match all the pairs!</h2>
+<p class="sub">Flip two cards at a time and find all eight pairs.</p>
+<p>Moves: <b id="moves">0</b> | Pairs: <b id="pairs">0 / 8</b></p>
+<div class="memory-grid" id="memoryGrid"></div>
+<p id="memoryFeedback" class="sub"></p>
+<button class="secondary" onclick="memoryGame()">RESTART</button>`;
+cards.forEach((symbol,index)=>{
+let btn=document.createElement('button');
+btn.className='memory-card';
+btn.textContent='?';
+btn.dataset.symbol=symbol;
+btn.onclick=()=>flipCard(btn);
+document.getElementById('memoryGrid').appendChild(btn);
+});
+}
+function flipCard(btn){
+if(lockMemory||btn.classList.contains('flipped')||btn.classList.contains('matched'))return;
+btn.classList.add('flipped');btn.textContent=btn.dataset.symbol;
+flipped.push(btn);
+if(flipped.length===2){
+moves++;
+document.getElementById('moves').textContent=moves;
+let [a,b]=flipped;
+if(a.dataset.symbol===b.dataset.symbol){
+a.classList.add('matched');b.classList.add('matched');
+flipped=[];matched++;
+document.getElementById('pairs').textContent=matched+' / 8';
+if(matched===8){
+document.getElementById('memoryFeedback').textContent='Perfect memory! You matched everything! +40 coins!';
+reward(40);
+}
+}else{
+lockMemory=true;
+setTimeout(()=>{
+a.classList.remove('flipped');b.classList.remove('flipped');
+a.textContent='?';b.textContent='?';
+flipped=[];lockMemory=false;
+},850);
+}
+}
+}
+
+/* BRAIN */
+const brainQuestions=[
+{q:'What comes next: 2, 4, 8, 16, ?',a:['18','24','32','30'],c:2,why:'Each number doubles.'},
+{q:'I have keys but no locks. What am I?',a:['A keyboard','A door','A map','A clock'],c:0,why:'A keyboard has keys.'},
+{q:'Which number is odd?',a:['12','24','36','41'],c:3,why:'41 is not divisible by 2.'},
+{q:'What has a face and two hands but no arms?',a:['A robot','A clock','A doll','A tree'],c:1,why:'A clock has a face and hands.'},
+{q:'How many months have 28 days?',a:['1','2','6','12'],c:3,why:'Every month has at least 28 days.'}
+];
+function brainGame(){
+startGameCount();
+let i=0,score=0;
+function render(){
+let q=brainQuestions[i];
+gameArea.innerHTML=`
+<div class="eyebrow">BRAIN CHALLENGE</div>
+<h2>💡 Logic Lab</h2>
+<p class="small">Question ${i+1} of ${brainQuestions.length} · Score ${score}</p>
+<div class="question">${q.q}</div>
+<div class="answers">${q.a.map((x,j)=>`<button class="answer" onclick="brainPick(${j})">${x}</button>`).join('')}</div>
+<p id="brainFeedback" class="sub"></p>`;
+}
+window.brainPick=function(n){
+let q=brainQuestions[i];
+document.querySelectorAll('#gameArea .answer').forEach(b=>b.disabled=true);
+let correct=n===q.c;
+if(correct)score++;
+document.getElementById('brainFeedback').textContent=(correct?'Correct! ':'Not quite. ')+q.why;
+setTimeout(()=>{
+i++;
+if(i<brainQuestions.length)render();
+else{
+gameArea.innerHTML=`<h2>💡 Challenge complete!</h2><p>Your score: ${score}/${brainQuestions.length}</p><p>${score===5?'Amazing brainpower!':'Keep practising!'}</p><button class="primary" onclick="brainGame()">PLAY AGAIN</button>`;
+reward(score*10);
+}
+},1200);
+};
+render();
+}
+
+/* GEOGRAPHY AND MILLIONAIRE */
+const geographyQuestions=[
+{q:'What is the capital of Japan?',a:['Seoul','Tokyo','Beijing','Bangkok'],c:1},
+{q:'Which is the largest ocean?',a:['Atlantic','Indian','Pacific','Arctic'],c:2},
+{q:'Which continent is Egypt in?',a:['Asia','Europe','Africa','South America'],c:2},
+{q:'What is the capital of Australia?',a:['Sydney','Melbourne','Canberra','Perth'],c:2},
+{q:'Which country is famous for the Eiffel Tower?',a:['Italy','France','Spain','Germany'],c:1},
+{q:'Which is the smallest continent?',a:['Europe','Australia','Antarctica','South America'],c:1},
+{q:'The Amazon rainforest is mainly in which country?',a:['Brazil','India','China','Canada'],c:0},
+{q:'Which mountain range includes Mount Everest?',a:['Alps','Andes','Himalayas','Rockies'],c:2}
+];
+const millionaireQuestions=[
+{q:'Which planet is known as the Red Planet?',a:['Venus','Mars','Jupiter','Mercury'],c:1},
+{q:'How many sides does a hexagon have?',a:['5','6','7','8'],c:1},
+{q:'Which gas do plants absorb?',a:['Oxygen','Nitrogen','Carbon dioxide','Hydrogen'],c:2},
+{q:'Who wrote Romeo and Juliet?',a:['Charles Dickens','William Shakespeare','Mark Twain','Jane Austen'],c:1},
+{q:'Which is the largest mammal?',a:['Elephant','Blue whale','Giraffe','Shark'],c:1},
+{q:'What is the square root of 144?',a:['10','11','12','14'],c:2},
+{q:'Which organ pumps blood?',a:['Lungs','Brain','Heart','Liver'],c:2},
+{q:'How many colours are traditionally named in a rainbow?',a:['5','6','7','8'],c:2},
+{q:'Which country has the city of Kyoto?',a:['China','Japan','Thailand','South Korea'],c:1},
+{q:'What is the chemical symbol for gold?',a:['Ag','Gd','Au','Go'],c:2}
+];
+
+function quizGame(type){
+startGameCount();
+let questions=type==='geography'?geographyQuestions:millionaireQuestions;
+let i=0,score=0;
+let ladder=[100,500,1000,2500,5000,10000,25000,50000,100000,1000000];
+function render(){
+let q=questions[i];
+gameArea.innerHTML=`
+<div class="eyebrow">${type==='geography'?'GEOGRAPHY CHALLENGE':'MILLIONAIRE QUIZ'}</div>
+<h2>${type==='geography'?'🌍 Around the World':'🏆 Who Wants to Be a Millionaire?'}</h2>
+<p class="small">Question ${i+1} of ${questions.length} · ${type==='millionaire'?'Prize: '+ladder[i].toLocaleString()+' points':'Score: '+score}</p>
+<div class="question">${q.q}</div>
+<div class="answers">${q.a.map((x,j)=>`<button class="answer" onclick="quizPick(${j})">${String.fromCharCode(65+j)}. ${x}</button>`).join('')}</div>
+<p id="quizFeedback" class="sub"></p>
+`;
+}
+window.quizPick=function(n){
+let q=questions[i],correct=n===q.c;
+document.querySelectorAll('#gameArea .answer').forEach(b=>b.disabled=true);
+if(correct)score++;
+document.getElementById('quizFeedback').textContent=correct?'🎉 Correct answer!':'Not quite! The correct answer is '+q.a[q.c]+'.';
+if(!correct&&type==='millionaire'){
+setTimeout(()=>finish(),1200);return;
+}
+setTimeout(()=>{
+i++;
+if(i<questions.length)render();
+else finish();
+},1100);
+};
+function finish(){
+let total=score*(type==='millionaire'?20:10);
+gameArea.innerHTML=`
+<h2>🎉 Quiz complete!</h2>
+<p class="question">Your score: ${score}/${questions.length}</p>
+<p>${score===questions.length?'PERFECT SCORE! Incredible!':'Great effort! Keep learning.'}</p>
+<button class="primary" onclick="quizGame('${type}')">PLAY AGAIN</button>`;
+reward(total);
+}
+render();
+}
+
+/* KID AI DEMO */
+function sendChat(){
+let input=document.getElementById('chatInput');
+let q=input.value.trim();if(!q)return;
+let chat=document.getElementById('chat');
+chat.innerHTML+=`<div class="msg user">${escapeHTML(q)}</div>`;
+input.value='';
+let answer=aiResponse(q);
+setTimeout(()=>{
+chat.innerHTML+=`<div class="msg bot">${answer}</div>`;
+chat.scrollTop=chat.scrollHeight;
+},400);
+chat.scrollTop=chat.scrollHeight;
+}
+function escapeHTML(s){
+return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function aiResponse(q){
+let s=q.toLowerCase();
+if(s.includes('capital of')){
+let country=q.split(/capital of/i).pop().replace(/[?!.]/g,'').trim();
+return `Let's explore the capital of ${escapeHTML(country)}! Try searching the country in the World Explorer to see its official capital and other facts.`;
+}
+if(s.includes('planet'))return 'Our Solar System has eight planets: Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus and Neptune. 🌌';
+if(s.includes('globe')||s.includes('earth'))return 'Earth is our home planet! It has seven continents and five major oceans. Explore the 3D globe in Kidverse to discover countries. 🌍';
+if(s.includes('math')||s.includes('calculate'))return 'I can help with maths! Try asking a clear question, such as: What is 25 × 4? 🧮';
+if(s.includes('hello')||s.includes('hi'))return 'Hello, Explorer! What amazing thing shall we discover today? 🚀';
+if(s.includes('katseye'))return 'KATSEYE is a global girl group. Visit the Music Galaxy to search for their songs and official videos! 🎵';
+if(s.includes('game'))return 'Try Mystery Detective, Memory Challenge, Brain Challenge, Geography Challenge or Millionaire Quiz. 🎮';
+return 'That is an interesting question! This is the offline demo version of Kid AI. Connect a real AI service to get full conversational answers. Meanwhile, I can help you explore the globe and play the games! ✨';
+}
+
+/* MUSIC */
+function searchMusic(){
+let q=document.getElementById('musicSearch').value.trim();
+if(!q)return;
+let url='https://www.youtube.com/results?search_query='+encodeURIComponent(q);
+document.getElementById('musicResults').innerHTML=`
+<div class="music-item">
+<div><b>🎵 ${escapeHTML(q)}</b><div class="small">Search official music and videos on YouTube</div></div>
+<button class="primary" onclick="window.open('${url}','_blank','noopener')">LISTEN ↗</button>
+</div>
+<div class="music-item">
+<div><b>🎧 Spotify search</b><div class="small">Find tracks and albums</div></div>
+<button class="secondary" onclick="window.open('https://open.spotify.com/search/${encodeURIComponent(q)}','_blank','noopener')">OPEN ↗</button>
+</div>`;
+}
+function musicArtist(artist){
+document.getElementById('musicSearch').value=artist;
+searchMusic();
+document.getElementById('musicResults').scrollIntoView({behavior:'smooth'});
+}
+</script>
+</body>
+</html>
